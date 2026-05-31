@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Select OCR Region</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="capture-shell">
+    <img id="captureImage" alt="" />
+    <canvas id="cropCanvas"></canvas>
+    <div class="capture-mask"></div>
+    <div id="selectionBox" class="selection-box"></div>
+    <div class="capture-tip">拖拽选择需要 OCR 的区域 · Esc 取消</div>
+    <script src="./capture.js" type="module"></script>
+  </body>
+</html>

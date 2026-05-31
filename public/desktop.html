@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minimal OCR Desktop Toolbar</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="desktop-shell">
+    <div class="top-dock-strip" id="topDockStrip" aria-hidden="true"></div>
+    <aside class="result-panel desktop-panel closed" aria-label="Recognized text result">
+      <div class="panel-header">
+        <span>Recognized Text</span>
+        <button class="icon-button subtle" id="closePanel" aria-label="Close result panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="result-content">
+        <textarea id="recognizedText">设计是连接用户与世界的桥梁，
+简洁是复杂的极致。
+好的设计去除多余，只保留价值。</textarea>
+        <hr />
+        <textarea id="translatedText">Design is the bridge between users and the world.
+Simplicity is the ultimate sophistication.
+Good design removes the unnecessary, leaving only value.</textarea>
+        <input id="promptImageInput" type="file" accept="image/*" hidden />
+        <button class="icon-button result-copy-button" id="copyButton" type="button" aria-label="Copy prompt">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+        </button>
+      </div>
+    </aside>
+
+    <div class="floating-toolbar desktop-toolbar" id="toolbar" role="toolbar" aria-label="OCR and translation toolbar">
+      <button class="tool-button active" id="chatButton" aria-label="AI chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />
+          <path d="M8 9h8" />
+          <path d="M8 13h5" />
+        </svg>
+      </button>
+      <button class="tool-button" id="translateToggle" aria-label="Capture and translate" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h9" />
+          <path d="M9 3v2c0 5-2 9-6 12" />
+          <path d="M5 9c1.4 3 3.5 5 7 6" />
+          <path d="m13 21 5-11 5 11" />
+          <path d="M15 17h6" />
+        </svg>
+      </button>
+      <button class="tool-button" id="promptButton" aria-label="Reverse image prompt">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 4V2" />
+          <path d="M15 16v-2" />
+          <path d="M8 9H6" />
+          <path d="M20 9h-2" />
+          <path d="m17.8 6.2 1.4-1.4" />
+          <path d="m10.8 13.2-1.4 1.4" />
+          <path d="m10.8 4.8-1.4-1.4" />
+          <path d="m17.8 11.8 1.4 1.4" />
+          <path d="M15 7.5 13.5 9 15 10.5 16.5 9Z" />
+          <path d="m4 20 7-7" />
+        </svg>
+      </button>
+      <button class="tool-button" id="modelTestButton" aria-label="Test model connection">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12a8 8 0 0 1 16 0" />
+          <path d="M7 12a5 5 0 0 1 10 0" />
+          <path d="M10 12a2 2 0 0 1 4 0" />
+          <path d="M12 17h.01" />
+        </svg>
+      </button>
+      <span class="divider"></span>
+      <span class="status-spinner" id="statusSpinner" aria-label="idle" role="status"></span>
+      <button class="tool-button settings-button" id="settingsButton" aria-label="AI settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
+          <path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.04.04a2.1 2.1 0 0 1-2.97 2.97l-.04-.04a1.8 1.8 0 0 0-1.98-.36 1.8 1.8 0 0 0-1.09 1.65V21a2.1 2.1 0 0 1-4.2 0v-.06a1.8 1.8 0 0 0-1.09-1.65 1.8 1.8 0 0 0-1.98.36l-.04.04a2.1 2.1 0 0 1-2.97-2.97l.04-.04A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3a2.1 2.1 0 0 1 0-4.2h.06A1.8 1.8 0 0 0 4.71 8.6a1.8 1.8 0 0 0-.36-1.98l-.04-.04a2.1 2.1 0 0 1 2.97-2.97l.04.04A1.8 1.8 0 0 0 9.3 4.01 1.8 1.8 0 0 0 10.39 2.36V2a2.1 2.1 0 0 1 4.2 0v.06a1.8 1.8 0 0 0 1.09 1.65 1.8 1.8 0 0 0 1.98-.36l.04-.04a2.1 2.1 0 0 1 2.97 2.97l-.04.04a1.8 1.8 0 0 0-.36 1.98 1.8 1.8 0 0 0 1.65 1.09H22a2.1 2.1 0 0 1 0 4.2h-.06A1.8 1.8 0 0 0 19.4 15Z" />
+        </svg>
+      </button>
+      <span class="toolbar-indicator" id="toolbarIndicator" aria-hidden="true"></span>
+    </div>
+
+    <section class="translate-panel closed" id="translatePanel" aria-label="AI translation panel">
+      <div class="panel-header">
+        <span>AI Translate</span>
+        <div class="panel-tools">
+          <button class="icon-button subtle" id="captureTranslateButton" type="button" aria-label="Capture and translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 3H5a2 2 0 0 0-2 2v2" />
+              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+              <path d="M17 21h2a2 2 0 0 0 2-2v-2" />
+              <path d="M7 12h10" />
+            </svg>
+          </button>
+          <button class="icon-button subtle" id="clearTranslateButton" type="button" aria-label="Clear translation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m10 11 4 4" /><path d="m14 11-4 4" /><path d="M6 6l1 15h10l1-15" /></svg>
+          </button>
+          <button class="icon-button subtle" id="closeTranslatePanel" type="button" aria-label="Close translate panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="translate-grid">
+        <label class="translate-box">
+          <span id="leftLangLabel">中文 / Auto</span>
+          <textarea id="leftTranslateText" placeholder="在这里输入或粘贴中文，也可以放任 AI 自动判断"></textarea>
+          <button class="icon-button translate-copy-button" id="copyLeftTranslateButton" type="button" aria-label="Copy left text">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+          </button>
+        </label>
+        <label class="translate-box">
+          <span id="rightLangLabel">English / Auto</span>
+          <textarea id="rightTranslateText" placeholder="Type or paste English here. AI will sync the other side."></textarea>
+          <button class="icon-button translate-copy-button" id="copyTranslateButton" type="button" aria-label="Copy right text">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+          </button>
+        </label>
+      </div>
+    </section>
+
+    <section class="test-panel closed" id="testPanel" aria-label="Model connection test panel">
+      <div class="panel-header">
+        <span>Model Test</span>
+        <button class="icon-button subtle" id="closeTestPanel" type="button" aria-label="Close model test panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <label class="test-input">
+        <span>URL / KEY / MODEL</span>
+        <textarea id="modelTestInput" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="把 URL、KEY、MODEL 粘贴到这里，顺序可以不一样，每行一个"></textarea>
+      </label>
+      <div class="test-actions">
+        <button class="action-button" id="runModelTest" type="button">Test</button>
+        <button class="action-button subtle-action" id="clearModelTest" type="button">Clear</button>
+      </div>
+      <div class="test-result" id="modelTestResult">
+        <div class="test-row pending"><span>Text</span><strong>等待测试</strong></div>
+        <div class="test-row pending"><span>Image</span><strong>等待测试</strong></div>
+      </div>
+    </section>
+
+    <section class="chat-panel closed" id="chatPanel" aria-label="AI chat panel">
+      <div class="panel-header">
+        <span>AI Chat</span>
+        <button class="icon-button subtle" id="closeChatPanel" type="button" aria-label="Close chat panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="chat-messages" id="chatMessages" aria-live="polite">
+        <div class="chat-message assistant">你好，我可以帮你分析图片、翻译、写提示词或回答问题。</div>
+      </div>
+      <div class="chat-attachment hidden" id="chatAttachment"></div>
+      <div class="chat-composer">
+        <input id="chatImageInput" type="file" accept="image/*" hidden />
+        <button class="icon-button" id="chatAttachButton" type="button" aria-label="Upload image">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 1 1-2.82-2.82l8.48-8.49" /></svg>
+        </button>
+        <textarea id="chatInput" rows="2" placeholder="输入消息，也可以先上传图片..."></textarea>
+        <button class="icon-button send-button" id="chatSendButton" type="button" aria-label="Send message">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
+        </button>
+      </div>
+    </section>
+
+    <form class="settings-panel closed" id="settingsPanel" aria-label="AI settings">
+      <div class="panel-header">
+        <span>AI Settings</span>
+        <button class="icon-button subtle" id="closeSettings" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <label class="settings-field">
+        <span>URL</span>
+        <input id="apiBaseUrlInput" name="baseUrl" placeholder="https://your-api.example.com" />
+      </label>
+      <label class="settings-field">
+        <span>KEY</span>
+        <span class="settings-secret">
+          <input id="apiKeyInput" name="apiKey" type="password" placeholder="sk-..." />
+          <button class="secret-toggle" id="toggleApiKey" type="button" aria-label="Show API key" aria-pressed="false">
+            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" /><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 5.2A9.3 9.3 0 0 1 12 5c6.5 0 10 7 10 7a17.8 17.8 0 0 1-3.1 4.1" /><path d="M6.6 6.7C3.6 8.7 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 4.1-.9" /></svg>
+          </button>
+        </span>
+      </label>
+      <label class="settings-field">
+        <span>MODEL</span>
+        <input id="apiModelInput" name="model" placeholder="your-model-name" />
+      </label>
+      <div class="settings-actions">
+        <button class="action-button theme-toggle" id="themeToggle" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 7.2A9 9 0 1 1 12 3Z" /></svg>
+          <span id="themeToggleText">跟随系统</span>
+        </button>
+        <button class="action-button settings-save" id="saveSettings" type="submit">Save</button>
+      </div>
+    </form>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+      <span id="toastText">Text copied to clipboard</span>
+    </div>
+
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>

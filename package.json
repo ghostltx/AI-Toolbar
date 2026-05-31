@@ -1,0 +1,50 @@
+{
+  "name": "minimal-desktop-collab-tool",
+  "version": "1.0.0",
+  "author": "Codex",
+  "productName": "Minimal AI Toolbar",
+  "description": "Minimal floating desktop AI toolbar for chat, screenshot translation, and image prompt generation.",
+  "private": true,
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "desktop": "electron .",
+    "check": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/capture-preload.cjs && node --check electron/toast-preload.cjs",
+    "dist": "electron-builder --win portable",
+    "pack": "electron-builder --win dir"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "^42.2.0",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "appId": "com.minimal.ai.toolbar",
+    "productName": "Minimal AI Toolbar",
+    "directories": {
+      "output": "release"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "electron/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.cjs"
+    },
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: transparent;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      }
+
+      .toast {
+        position: fixed;
+        inset: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: #063f22;
+        background: rgba(221, 255, 235, 0.94);
+        border: 1px solid rgba(34, 197, 94, 0.72);
+        border-radius: 16px;
+        box-shadow: 0 18px 52px rgba(22, 163, 74, 0.24);
+        backdrop-filter: blur(18px) saturate(1.4);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .toast.info {
+        color: #08345f;
+        background: rgba(219, 239, 255, 0.94);
+        border-color: rgba(0, 122, 255, 0.68);
+      }
+
+      .toast.error {
+        color: #6b1212;
+        background: rgba(255, 235, 235, 0.96);
+        border-color: rgba(239, 68, 68, 0.72);
+        box-shadow: 0 18px 52px rgba(220, 38, 38, 0.2);
+      }
+
+      svg {
+        width: 24px;
+        height: 24px;
+        padding: 4px;
+        color: white;
+        background: #22c55e;
+        border-radius: 50%;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .toast.info svg {
+        background: #007aff;
+      }
+
+      .toast.error svg {
+        background: #ef4444;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toast" id="toast">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+      <span id="toastText"></span>
+    </div>
+    <script>
+      const toast = document.querySelector("#toast");
+      const toastText = document.querySelector("#toastText");
+      window.toastBridge.onShow((payload) => {
+        toastText.textContent = payload.message || "";
+        toast.classList.toggle("info", payload.variant === "info");
+        toast.classList.toggle("error", payload.variant === "error");
+      });
+    </script>
+  </body>
+</html>
