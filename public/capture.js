@@ -34,6 +34,28 @@ function paintSelection() {
   selectionBox.style.height = `${rect.height}px`;
 }
 
+function getImageCropRect(rect) {
+  const imageRect = image.getBoundingClientRect();
+  const scaleX = image.naturalWidth / imageRect.width;
+  const scaleY = image.naturalHeight / imageRect.height;
+  const left = Math.max(0, rect.left - imageRect.left);
+  const top = Math.max(0, rect.top - imageRect.top);
+  const right = Math.min(imageRect.width, left + rect.width);
+  const bottom = Math.min(imageRect.height, top + rect.height);
+
+  const sourceX = Math.ceil(left * scaleX);
+  const sourceY = Math.ceil(top * scaleY);
+  const sourceRight = Math.floor(right * scaleX);
+  const sourceBottom = Math.floor(bottom * scaleY);
+
+  return {
+    x: Math.max(0, sourceX),
+    y: Math.max(0, sourceY),
+    width: Math.max(1, sourceRight - sourceX),
+    height: Math.max(1, sourceBottom - sourceY)
+  };
+}
+
 window.addEventListener("pointerdown", (event) => {
   if (submitting) return;
   if (event.button === 2) {
@@ -73,17 +95,16 @@ window.addEventListener("pointerup", async () => {
   selectionBox.classList.add("submitting");
   captureTip.textContent = "已截取，正在后台发送...";
 
-  const scaleX = image.naturalWidth / window.innerWidth;
-  const scaleY = image.naturalHeight / window.innerHeight;
-  cropCanvas.width = Math.max(1, Math.round(rect.width * scaleX));
-  cropCanvas.height = Math.max(1, Math.round(rect.height * scaleY));
+  const crop = getImageCropRect(rect);
+  cropCanvas.width = crop.width;
+  cropCanvas.height = crop.height;
   const context = cropCanvas.getContext("2d");
   context.drawImage(
     image,
-    rect.left * scaleX,
-    rect.top * scaleY,
-    rect.width * scaleX,
-    rect.height * scaleY,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
     0,
     0,
     cropCanvas.width,

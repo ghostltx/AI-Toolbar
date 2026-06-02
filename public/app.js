@@ -5,6 +5,7 @@ const topDockStrip = document.querySelector("#topDockStrip");
 const translateToggle = document.querySelector("#translateToggle");
 const promptButton = document.querySelector("#promptButton");
 const chatButton = document.querySelector("#chatButton");
+const ocrButton = document.querySelector("#ocrButton");
 const modelTestButton = document.querySelector("#modelTestButton");
 const resultPanel = document.querySelector(".result-panel");
 const closePanel = document.querySelector("#closePanel");
@@ -35,9 +36,11 @@ const chatInput = document.querySelector("#chatInput");
 const chatSendButton = document.querySelector("#chatSendButton");
 const testPanel = document.querySelector("#testPanel");
 const closeTestPanel = document.querySelector("#closeTestPanel");
+const successfulApiList = document.querySelector("#successfulApiList");
 const modelTestInput = document.querySelector("#modelTestInput");
 const runModelTestButton = document.querySelector("#runModelTest");
 const clearModelTestButton = document.querySelector("#clearModelTest");
+const applyModelConfigButton = document.querySelector("#applyModelConfig");
 const modelTestResult = document.querySelector("#modelTestResult");
 const apiBaseUrlInput = document.querySelector("#apiBaseUrlInput");
 const apiKeyInput = document.querySelector("#apiKeyInput");
@@ -53,6 +56,7 @@ const isDesktop = Boolean(desktopBridge);
 let dragState = null;
 let translateTimer = null;
 let syncingTranslation = false;
+let ocrHistory = [];
 let lastPromptText = "";
 let panelHideTimer = null;
 let chatImageDataUrl = "";
@@ -62,6 +66,8 @@ let topDockWatchTimer = null;
 let pinnedPanel = null;
 let activeToolButton = null;
 let statusTimer = null;
+let lastPassedModelConfig = null;
+let successfulApiConfigs = [];
 const chatHistory = [];
 const indicatorButtons = [];
 
@@ -187,6 +193,40 @@ function syncPanelToToolbar() {
   document.documentElement.style.setProperty("--panel-width", `${Math.round(rect.width)}px`);
 }
 
+function getToolbarWindowBounds() {
+  if (!toolbar) return null;
+  const rect = toolbar.getBoundingClientRect();
+  const style = window.getComputedStyle(toolbar);
+  const paddingX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  const gap = parseFloat(style.columnGap || style.gap || "0");
+  const children = [...toolbar.children].filter((child) => child.id !== "toolbarIndicator");
+  const contentWidth = children.reduce((total, child) => {
+    const childRect = child.getBoundingClientRect();
+    return total + childRect.width;
+  }, paddingX + Math.max(0, children.length - 1) * gap);
+  return {
+    width: Math.ceil(Math.max(rect.width, toolbar.scrollWidth, contentWidth) + 32),
+    height: Math.ceil(rect.height) + 16
+  };
+}
+
+async function syncToolbarWindowBounds() {
+  if (
+    !isDesktop ||
+    dockedTop ||
+    isPanelOpen(resultPanel) ||
+    isPanelOpen(translatePanel) ||
+    isPanelOpen(settingsPanel) ||
+    isPanelOpen(testPanel) ||
+    isPanelOpen(chatPanel)
+  ) {
+    return;
+  }
+  const bounds = getToolbarWindowBounds();
+  if (!bounds) return;
+  await desktopBridge.updateToolbarBounds(bounds);
+}
+
 function getTopDockMetrics() {
   const rect = toolbar.getBoundingClientRect();
   return {
@@ -299,8 +339,9 @@ async function toggleChatPanel(open) {
   }
 }
 
-async function toggleTestPanel(open) {
+async function toggleTestPanel(open, view = "list") {
   testPanel?.classList.toggle("closed", !open);
+  testPanel?.classList.toggle("show-test-config", view === "test");
   if (open && isDesktop) {
     closePanelsExcept("test");
     await resizeForPanel("test", 520);
@@ -529,6 +570,13 @@ async function showLastPromptPanel() {
   await showResultPanel("AI image prompt", lastPromptText);
 }
 
+async function showOcrHistoryPanel() {
+  const text = ocrHistory.length
+    ? ocrHistory.map((item, index) => `#${index + 1}\n${item}`).join("\n\n---\n\n")
+    : "还没有 OCR 历史";
+  await showResultPanel("OCR history", text);
+}
+
 async function reversePromptFromImage(imageDataUrl) {
   if (!imageDataUrl) return;
   setProcessing(true);
@@ -552,6 +600,98 @@ function fillSettings(config) {
   if (apiBaseUrlInput) apiBaseUrlInput.value = config.baseUrl || "";
   if (apiKeyInput) apiKeyInput.value = config.apiKey || "";
   if (apiModelInput) apiModelInput.value = config.model || "";
+}
+
+function loadSuccessfulApiConfigs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("successful-api-configs") || "[]");
+    successfulApiConfigs = Array.isArray(saved) ? saved.filter((item) => item?.baseUrl && item?.apiKey && item?.model) : [];
+  } catch {
+    successfulApiConfigs = [];
+  }
+}
+
+function saveSuccessfulApiConfigs() {
+  localStorage.setItem("successful-api-configs", JSON.stringify(successfulApiConfigs));
+}
+
+function maskApiKey(key = "") {
+  if (key.length <= 10) return key ? "••••" : "";
+  return `${key.slice(0, 5)}••••${key.slice(-4)}`;
+}
+
+function addSuccessfulApiConfig(config) {
+  if (!config?.baseUrl || !config?.apiKey || !config?.model) return;
+  const normalized = {
+    baseUrl: config.baseUrl,
+    apiKey: config.apiKey,
+    model: config.model,
+    savedAt: new Date().toISOString()
+  };
+  successfulApiConfigs = [
+    normalized,
+    ...successfulApiConfigs.filter((item) =>
+      item.baseUrl !== normalized.baseUrl ||
+      item.apiKey !== normalized.apiKey ||
+      item.model !== normalized.model
+    )
+  ].slice(0, 12);
+  saveSuccessfulApiConfigs();
+}
+
+async function applyApiConfig(config) {
+  if (!isDesktop || !config) return;
+  setProcessing(true);
+  try {
+    const saved = await desktopBridge.saveConfig(config);
+    fillSettings(saved);
+    setProcessing(false);
+  } catch (error) {
+    showToast(`应用配置失败：${error.message}`, "error");
+    setFailedStatus();
+  }
+}
+
+function renderSuccessfulApiList() {
+  if (!successfulApiList) return;
+  successfulApiList.textContent = "";
+  if (!successfulApiConfigs.length) {
+    const empty = document.createElement("div");
+    empty.className = "api-empty";
+    empty.textContent = "还没有测试成功的 API。右键点击测试按钮，测试通过后会自动保存在这里。";
+    successfulApiList.append(empty);
+    return;
+  }
+
+  successfulApiConfigs.forEach((config, index) => {
+    const item = document.createElement("div");
+    item.className = "api-list-item";
+    const meta = document.createElement("div");
+    meta.className = "api-list-meta";
+    const title = document.createElement("strong");
+    title.textContent = config.model;
+    const detail = document.createElement("span");
+    detail.textContent = `${config.baseUrl} · ${maskApiKey(config.apiKey)}`;
+    meta.append(title, detail);
+
+    const useButton = document.createElement("button");
+    useButton.className = "action-button api-use-button";
+    useButton.type = "button";
+    useButton.textContent = "Use";
+    useButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      applyApiConfig(config);
+    });
+
+    item.append(meta, useButton);
+    successfulApiList.append(item);
+  });
+}
+
+function setApplyModelConfigEnabled(enabled) {
+  if (!applyModelConfigButton) return;
+  applyModelConfigButton.disabled = !enabled;
+  applyModelConfigButton.classList.toggle("ready", Boolean(enabled));
 }
 
 function parseModelConfig(text) {
@@ -613,6 +753,8 @@ function setModelTestRows(textState, imageState) {
 
 async function runModelConnectivityTest() {
   const parsed = parseModelConfig(modelTestInput?.value || "");
+  lastPassedModelConfig = null;
+  setApplyModelConfigEnabled(false);
   if (!parsed.baseUrl || !parsed.apiKey || !parsed.model) {
     setModelTestRows(
       { status: parsed.baseUrl && parsed.apiKey && parsed.model ? "ok" : "fail", message: "请粘贴 URL / KEY / MODEL 三行，顺序可以不一样。" },
@@ -642,9 +784,18 @@ async function runModelConnectivityTest() {
         ? { status: "ok", message: `通过：${image.text || "有返回值"}` }
         : { status: "fail", message: `失败：${image.error || "无返回值"}` }
     );
-    if (!result.ok) setFailedStatus();
-    else setProcessing(false);
+    if (!result.ok) {
+      setFailedStatus();
+    } else {
+      lastPassedModelConfig = parsed;
+      addSuccessfulApiConfig(parsed);
+      renderSuccessfulApiList();
+      setApplyModelConfigEnabled(true);
+      setProcessing(false);
+    }
   } catch (error) {
+    lastPassedModelConfig = null;
+    setApplyModelConfigEnabled(false);
     setModelTestRows(
       { status: "fail", message: error.message || "测试失败" },
       { status: "fail", message: "未完成" }
@@ -753,6 +904,20 @@ async function runCaptureTranslation() {
   }
 }
 
+async function runCaptureOcr() {
+  if (isDesktop) {
+    setProcessing(true);
+    await desktopBridge.startCapture({
+      mode: "ocr",
+      sourceLanguage: "Auto Detect",
+      targetLanguage: "Auto Detect"
+    });
+    return;
+  }
+
+  showToast("桌面端可用", "info");
+}
+
 async function runPromptReverse() {
   if (isDesktop) {
     setProcessing(true);
@@ -798,6 +963,8 @@ async function handleCaptureResult(payload) {
   resultPanel.classList.add("closed");
 
   if (payload.mode === "ocr" || payload.mode === "silent") {
+    ocrHistory.unshift(payload.text);
+    ocrHistory = ocrHistory.slice(0, 20);
     await copyToClipboard(payload.text);
     setProcessing(false);
     return;
@@ -905,7 +1072,17 @@ modelTestButton?.addEventListener("click", (event) => {
   cancelPanelHide();
   const open = testPanel?.classList.contains("closed");
   closePanelsExcept(open ? "test" : undefined);
-  toggleTestPanel(open);
+  renderSuccessfulApiList();
+  toggleTestPanel(open, "list");
+});
+modelTestButton?.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  setActiveTool(modelTestButton);
+  clearPinnedPanel();
+  cancelPanelHide();
+  const open = testPanel?.classList.contains("closed") || !testPanel?.classList.contains("show-test-config");
+  closePanelsExcept(open ? "test" : undefined);
+  toggleTestPanel(open, "test");
 });
 copyButton?.addEventListener("click", () => copyToClipboard(getResultText()));
 exportButton?.addEventListener("click", downloadTextFile);
@@ -939,6 +1116,23 @@ chatButton?.addEventListener("contextmenu", (event) => {
   runCaptureChat();
 });
 
+ocrButton?.addEventListener("click", (event) => {
+  event.preventDefault();
+  setActiveTool(ocrButton);
+  clearPinnedPanel();
+  cancelPanelHide();
+  closePanelsExcept("result");
+  showOcrHistoryPanel();
+});
+
+ocrButton?.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  setActiveTool(ocrButton);
+  clearPinnedPanel();
+  closePanelsExcept();
+  runCaptureOcr();
+});
+
 closeSettings?.addEventListener("click", () => toggleSettings(false));
 toggleApiKey?.addEventListener("click", () => {
   const visible = apiKeyInput?.type === "text";
@@ -956,10 +1150,20 @@ clearTranslateButton?.addEventListener("click", clearTranslateBoxes);
 runModelTestButton?.addEventListener("click", runModelConnectivityTest);
 clearModelTestButton?.addEventListener("click", () => {
   if (modelTestInput) modelTestInput.value = "";
+  lastPassedModelConfig = null;
+  setApplyModelConfigEnabled(false);
   setModelTestRows(
     { status: "pending", message: "等待测试" },
     { status: "pending", message: "等待测试" }
   );
+});
+applyModelConfigButton?.addEventListener("click", async () => {
+  if (!isDesktop || !lastPassedModelConfig) return;
+  await applyApiConfig(lastPassedModelConfig);
+});
+modelTestInput?.addEventListener("input", () => {
+  lastPassedModelConfig = null;
+  setApplyModelConfigEnabled(false);
 });
 copyLeftTranslateButton?.addEventListener("click", () => copyToClipboard(leftTranslateText?.value || ""));
 copyTranslateButton?.addEventListener("click", () => copyToClipboard(rightTranslateText?.value || ""));
@@ -999,7 +1203,7 @@ document.querySelectorAll("input, textarea, select").forEach((element) => {
   panel?.addEventListener("mouseleave", schedulePanelHide);
 });
 
-[chatButton, translateToggle, promptButton, modelTestButton, settingsButton]
+[chatButton, ocrButton, translateToggle, promptButton, modelTestButton, settingsButton]
   .filter(Boolean)
   .forEach((button) => {
     indicatorButtons.push(button);
@@ -1008,6 +1212,16 @@ document.querySelectorAll("input, textarea, select").forEach((element) => {
 
 window.addEventListener("resize", () => moveToolbarIndicator(activeToolButton));
 window.addEventListener("resize", syncPanelToToolbar);
+window.addEventListener("resize", syncToolbarWindowBounds);
+
+if (window.ResizeObserver && toolbar) {
+  const toolbarObserver = new ResizeObserver(() => {
+    syncPanelToToolbar();
+    moveToolbarIndicator(activeToolButton);
+    syncToolbarWindowBounds();
+  });
+  toolbarObserver.observe(toolbar);
+}
 
 document.addEventListener("pointerdown", (event) => {
   const target = event.target;
@@ -1107,15 +1321,15 @@ window.addEventListener("keydown", (event) => {
   if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "o") {
     event.preventDefault();
     toolbar.classList.toggle("expanded");
-    setActiveTool(chatButton);
-    runCaptureTranslation();
+    setActiveTool(ocrButton);
+    runCaptureOcr();
   }
 });
 
 if (isDesktop) {
   desktopBridge.onShortcutOcr(() => {
-    setActiveTool(translateToggle);
-    runCaptureTranslation();
+    setActiveTool(ocrButton);
+    runCaptureOcr();
   });
   desktopBridge.onCaptureSubmitted((payload) => {
     setProcessing(true);
@@ -1139,6 +1353,7 @@ const configPromise = isDesktop
   : fetch("/api/config").then((response) => response.json());
 
 applyTheme(localStorage.getItem("minimal-toolbar-theme") || "system");
+loadSuccessfulApiConfigs();
 prepareExistingChatMessages();
 setActiveTool(chatButton);
 syncPanelToToolbar();

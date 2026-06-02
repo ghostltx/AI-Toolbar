@@ -4,7 +4,8 @@ const fs = require("node:fs/promises");
 
 const apiBaseUrl = process.env.OPENAI_BASE_URL || "";
 const apiModel = process.env.OPENAI_MODEL || "";
-const toolbarBounds = { width: 650, height: 72 };
+const toolbarBounds = { width: 380, height: 72 };
+const panelBounds = { width: 650 };
 
 let mainWindow;
 let captureWindow;
@@ -248,12 +249,24 @@ function createToastWindow() {
 }
 
 function getModeSize(mode) {
-  if (mode === "result") return { width: toolbarBounds.width, height: 620 };
-  if (mode === "translate") return { width: toolbarBounds.width, height: 640 };
-  if (mode === "chat") return { width: toolbarBounds.width, height: 620 };
-  if (mode === "test") return { width: toolbarBounds.width, height: 520 };
-  if (mode === "settings") return { width: toolbarBounds.width, height: 440 };
-  return toolbarBounds;
+  if (mode === "result") return { width: panelBounds.width, height: 620 };
+  if (mode === "translate") return { width: panelBounds.width, height: 640 };
+  if (mode === "chat") return { width: panelBounds.width, height: 620 };
+  if (mode === "test") return { width: panelBounds.width, height: 520 };
+  if (mode === "settings") return { width: panelBounds.width, height: 440 };
+  return { ...toolbarBounds };
+}
+
+function updateToolbarBounds(bounds = {}) {
+  const width = Math.round(Number(bounds.width));
+  const height = Math.round(Number(bounds.height));
+  if (Number.isFinite(width)) {
+    toolbarBounds.width = Math.max(220, Math.min(720, width));
+  }
+  if (Number.isFinite(height)) {
+    toolbarBounds.height = Math.max(56, Math.min(96, height));
+  }
+  return { ...toolbarBounds };
 }
 
 function resizeMainWindow(payload) {
@@ -265,11 +278,21 @@ function resizeMainWindow(payload) {
   const anchor = toolbarAnchorBounds || { x: bounds.x, y: bounds.y, ...toolbarBounds };
 
   if (mode && mode !== "toolbar" && !toolbarAnchorBounds) {
-    toolbarAnchorBounds = { x: bounds.x, y: direction === "up" ? bounds.y + bounds.height - toolbarBounds.height : bounds.y, ...toolbarBounds };
+    toolbarAnchorBounds = {
+      x: bounds.x,
+      y: direction === "up" ? bounds.y + bounds.height - toolbarBounds.height : bounds.y,
+      width: toolbarBounds.width,
+      height: toolbarBounds.height
+    };
   }
 
   const base = toolbarAnchorBounds || anchor;
-  const nextBounds = { x: base.x, y: base.y, ...size };
+  const baseCenterX = base.x + base.width / 2;
+  const nextBounds = {
+    x: Math.round(baseCenterX - size.width / 2),
+    y: base.y,
+    ...size
+  };
 
   if (mode && mode !== "toolbar" && direction === "up") {
     nextBounds.y = base.y - (size.height - toolbarBounds.height);
@@ -295,9 +318,14 @@ async function createCaptureWindow(payload = {}) {
 
   const display = screen.getPrimaryDisplay();
   const { width, height } = display.bounds;
+  mainWindow?.hide();
+  await new Promise((resolve) => setTimeout(resolve, 120));
   const sources = await desktopCapturer.getSources({
     types: ["screen"],
-    thumbnailSize: { width, height }
+    thumbnailSize: {
+      width: Math.round(width * display.scaleFactor),
+      height: Math.round(height * display.scaleFactor)
+    }
   });
   const screenshot = sources[0]?.thumbnail?.toDataURL();
 
@@ -326,14 +354,13 @@ async function createCaptureWindow(payload = {}) {
   captureWindow.setAlwaysOnTop(true, "screen-saver");
   captureWindow.loadFile(path.join(__dirname, "..", "public", "capture.html"));
   captureWindow.once("ready-to-show", () => {
-    mainWindow?.hide();
     captureWindow.show();
     captureWindow.webContents.send("capture:init", {
       mode: payload.mode || "ocr",
       sourceLanguage: payload.sourceLanguage || "Auto Detect",
       targetLanguage: payload.targetLanguage || "Chinese",
       screenshot,
-      transparentOverlay: true
+      transparentOverlay: false
     });
   });
   captureWindow.on("closed", () => {
@@ -664,6 +691,16 @@ app.whenReady().then(() => {
   ipcMain.handle("desktop:resize", (_event, payload) => {
     resizeMainWindow(payload);
     return { ok: true };
+  });
+
+  ipcMain.handle("desktop:update-toolbar-bounds", (_event, bounds) => {
+    const previousWidth = toolbarBounds.width;
+    const next = updateToolbarBounds(bounds);
+    if (mainWindow && !toolbarAnchorBounds && !topDocked && Math.abs(previousWidth - next.width) > 1) {
+      const current = mainWindow.getBounds();
+      mainWindow.setBounds({ ...current, width: next.width, height: next.height }, true);
+    }
+    return { ok: true, ...next };
   });
 
   ipcMain.handle("desktop:set-toolbar-anchor", (_event, bounds) => {

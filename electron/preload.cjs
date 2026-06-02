@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   testModel: (payload) => ipcRenderer.invoke("desktop:test-model", payload),
   reversePrompt: (payload) => ipcRenderer.invoke("desktop:reverse-prompt", payload),
   resize: (mode, direction) => ipcRenderer.invoke("desktop:resize", { mode, direction }),
+  updateToolbarBounds: (bounds) => ipcRenderer.invoke("desktop:update-toolbar-bounds", bounds),
   setToolbarAnchor: (bounds) => ipcRenderer.invoke("desktop:set-toolbar-anchor", bounds),
   dockTop: (payload) => ipcRenderer.invoke("desktop:dock-top", payload),
   maybeDockTop: (payload) => ipcRenderer.invoke("desktop:maybe-dock-top", payload),

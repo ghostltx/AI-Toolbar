@@ -230,6 +230,11 @@ body.desktop-shell .chat-panel {
   pointer-events: auto;
 }
 
+body.desktop-shell:has(.result-panel:not(.closed), .translate-panel:not(.closed), .test-panel:not(.closed), .chat-panel:not(.closed), .settings-panel:not(.closed)) .desktop-toolbar {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .result-panel.closed {
   display: none;
   opacity: 0;
@@ -555,8 +560,11 @@ body.panel-up .settings-panel {
   top: 8px;
   left: 12px;
   width: max-content;
-  max-width: calc(100vw - 24px);
+  max-width: none;
   height: 56px;
+  gap: 8px;
+  padding-right: 16px;
+  padding-left: 12px;
   transform: none;
   -webkit-app-region: drag;
 }
@@ -622,7 +630,7 @@ body.top-docked.top-dock-peek .desktop-toolbar {
 .desktop-toolbar:hover,
 .desktop-toolbar.expanded {
   width: max-content;
-  max-width: calc(100vw - 24px);
+  max-width: none;
   height: 56px;
   align-items: center;
   padding-top: 0;
@@ -634,6 +642,11 @@ body.top-docked.top-dock-peek .desktop-toolbar {
   width: max-content;
   max-width: calc(100vw - 24px);
   border-color: rgba(255, 255, 255, 0.72);
+}
+
+body.desktop-shell .floating-toolbar:hover,
+body.desktop-shell .floating-toolbar.expanded {
+  max-width: none;
 }
 
 .tool-button {
@@ -649,6 +662,14 @@ body.top-docked.top-dock-peek .desktop-toolbar {
   color: var(--accent);
   border-radius: 8px;
   box-shadow: none;
+}
+
+.ocr-label {
+  color: currentColor;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
 }
 
 .tool-button.active::after {
@@ -682,18 +703,20 @@ body.top-docked.top-dock-peek .desktop-toolbar {
 
 .status-spinner {
   position: relative;
-  flex: 0 0 22px;
-  width: 22px;
+  flex: 0 0 0;
+  width: 0;
   height: 22px;
   opacity: 0;
   border: 2px solid rgba(34, 197, 94, 0.3);
   border-top-color: #22c55e;
   border-radius: 50%;
   pointer-events: none;
-  transition: opacity 140ms ease;
+  transition: flex-basis 160ms ease, width 160ms ease, opacity 140ms ease;
 }
 
 .status-spinner.visible {
+  flex-basis: 22px;
+  width: 22px;
   opacity: 1;
 }
 
@@ -820,6 +843,80 @@ select {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-8px);
+}
+
+.test-config-view {
+  display: none;
+  gap: 14px;
+}
+
+.test-panel.show-test-config .test-config-view {
+  display: grid;
+}
+
+.test-panel.show-test-config .api-list-view {
+  display: none;
+}
+
+.api-list-view {
+  display: grid;
+  gap: 10px;
+  min-height: 210px;
+}
+
+.api-empty,
+.api-list-item {
+  padding: 14px;
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.api-empty {
+  display: grid;
+  min-height: 160px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  place-items: center;
+  text-align: center;
+}
+
+.api-list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.api-list-meta {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.api-list-meta strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-list-meta span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-use-button {
+  min-width: 74px;
+  height: 34px;
+  color: white;
+  background: var(--accent);
+  border-color: transparent;
 }
 
 .test-input {
@@ -1175,7 +1272,7 @@ body.desktop-shell .toast.center-toast.info-toast svg {
   inset: 0;
   width: 100vw;
   height: 100vh;
-  object-fit: cover;
+  object-fit: fill;
 }
 
 .capture-shell.transparent-overlay #captureImage {
@@ -1378,9 +1475,11 @@ body.desktop-shell .toast.center-toast.info-toast svg {
     top: 8px;
     left: 12px;
     width: max-content;
-    max-width: calc(100vw - 24px);
-    height: 60px;
+    max-width: none;
+    height: 56px;
     align-items: center;
+    padding-right: 16px;
+    padding-left: 12px;
     padding-top: 0;
     border-radius: 999px;
     transform: none;
@@ -1389,8 +1488,8 @@ body.desktop-shell .toast.center-toast.info-toast svg {
   body.desktop-shell .floating-toolbar:hover,
   body.desktop-shell .floating-toolbar.expanded {
     width: max-content;
-    max-width: calc(100vw - 24px);
-    height: 60px;
+    max-width: none;
+    height: 56px;
     align-items: center;
     padding-top: 0;
     border-radius: 999px;

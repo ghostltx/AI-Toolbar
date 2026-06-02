@@ -38,6 +38,9 @@ Good design removes the unnecessary, leaving only value.</textarea>
           <path d="M8 13h5" />
         </svg>
       </button>
+      <button class="tool-button ocr-button" id="ocrButton" aria-label="Capture OCR and copy">
+        <span class="ocr-label">OCR</span>
+      </button>
       <button class="tool-button" id="translateToggle" aria-label="Capture and translate" aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 5h9" />
@@ -126,17 +129,21 @@ Good design removes the unnecessary, leaving only value.</textarea>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       </div>
-      <label class="test-input">
-        <span>URL / KEY / MODEL</span>
-        <textarea id="modelTestInput" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="把 URL、KEY、MODEL 粘贴到这里，顺序可以不一样，每行一个"></textarea>
-      </label>
-      <div class="test-actions">
-        <button class="action-button" id="runModelTest" type="button">Test</button>
-        <button class="action-button subtle-action" id="clearModelTest" type="button">Clear</button>
-      </div>
-      <div class="test-result" id="modelTestResult">
-        <div class="test-row pending"><span>Text</span><strong>等待测试</strong></div>
-        <div class="test-row pending"><span>Image</span><strong>等待测试</strong></div>
+      <div class="api-list-view" id="successfulApiList"></div>
+      <div class="test-config-view">
+        <label class="test-input">
+          <span>URL / KEY / MODEL</span>
+          <textarea id="modelTestInput" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="把 URL、KEY、MODEL 粘贴到这里，顺序可以不一样，每行一个"></textarea>
+        </label>
+        <div class="test-actions">
+          <button class="action-button" id="runModelTest" type="button">Test</button>
+          <button class="action-button subtle-action" id="clearModelTest" type="button">Clear</button>
+          <button class="action-button apply-action" id="applyModelConfig" type="button" disabled>Apply</button>
+        </div>
+        <div class="test-result" id="modelTestResult">
+          <div class="test-row pending"><span>Text</span><strong>等待测试</strong></div>
+          <div class="test-row pending"><span>Image</span><strong>等待测试</strong></div>
+        </div>
       </div>
     </section>
 
