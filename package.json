@@ -1,6 +1,6 @@
 {
   "name": "minimal-desktop-collab-tool",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Codex",
   "productName": "Minimal AI Toolbar",
   "description": "Minimal floating desktop AI toolbar for chat, screenshot translation, and image prompt generation.",
